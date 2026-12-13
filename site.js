@@ -215,7 +215,6 @@ function roseSVG(t, pal, o) {
     // размер шрифта в системе может поменяться после загрузки: следим за пробой
     if (W.ResizeObserver) new ResizeObserver(check).observe(pr); else W.addEventListener('load', check);
   })();
-  var TG = 'https://t.me/+79156745433';
   var RM = W.matchMedia('(prefers-reduced-motion: reduce)');
   var DESK = W.matchMedia('(min-width: 1024px)');
   var MG = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
@@ -533,7 +532,7 @@ function roseSVG(t, pal, o) {
       var w = s.u === 'ветка' ? plural(calcState.q, 'ветка', 'ветки', 'веток') : plural(calcState.q, 'стебель', 'стебля', 'стеблей');
       total.innerHTML = '<span></span> <b></b>';
       total.firstChild.textContent = calcState.q + ' ' + w; total.lastChild.textContent = fmtNb(calcState.q * s.p);
-      src.textContent = 'Расчёт по цене от ' + s.d;
+      src.textContent = 'Примерная стоимость';
       order.setAttribute('data-item', calcState.id + '-' + calcState.q);
     }
     $$('input[name="stem"]').forEach(function (r) { r.addEventListener('change', function () { calcState.id = r.value; render(); if (!DESK.matches) { $('#calc-sum').scrollIntoView({ behavior: RM.matches ? 'auto' : 'smooth', block: 'nearest' }); } }); });
@@ -572,7 +571,7 @@ function roseSVG(t, pal, o) {
     var sheet = $('.op__sheet', op), ph = $('#op-ph'), img = (function () { var i = D.createElement('img'); i.width = 120; i.height = 160; i.decoding = 'async'; return i; })(), nm = $('#op-name'), pr = $('#op-price'), st = $('#op-st');
     var msg = $('#op-msg'), date = $('#op-date'), time = $('#op-time'), addr = $('#op-addr'), card = $('#op-card'), wish = $('#op-wish');
     var addrWrap = $('.op__addr', op), pickup = $('#op-pickup'), modes = $$('.seg__b', op), status = $('#op-status');
-    var tg = $('[data-qa="send-tg"]', op), vk = $('[data-qa="send-vk"]', op), maxBtn = $('#op-max'), maxHelp = $('#op-maxhelp'), recopy = $('#op-recopy');
+    var vk = $('[data-qa="send-vk"]', op), hint = $('#op-hint'), vk2 = $('#op-vk2');
     var simWrap = $('#op-sim-wrap'), simBtn = $('#op-sim'), simBox = $('#op-simbox'), simOwn = $('#op-sim-own');
     // открытка: в обычном заказе поле стоит перед пожеланиями, в свадебном скрыто и открывается кнопкой после пожеланий
     var cardFld = $('#op-card-fld'), wishFld = $('.op__wish', op), addCard = $('#op-addcard');
@@ -582,11 +581,11 @@ function roseSVG(t, pal, o) {
 
     function resolve(id) {
       var it = ITEMS[id];
-      if (it) return { id: id, kind: it.k, t: it.t, p: it.p, m: it.m, img: it.img, q: it.q };
+      if (it) return { id: id, kind: it.k, t: it.t, p: it.p, img: it.img, q: it.q };
       var m;
-      if ((m = /^pohozhiy-(.+)-(\d+)$/.exec(id)) && ITEMS[m[1]]) { var b = ITEMS[m[1]]; return { id: id, kind: 'similar', base: m[1], t: b.t, p: b.p, m: b.m, img: b.img, budget: +m[2] }; }
+      if ((m = /^pohozhiy-(.+)-(\d+)$/.exec(id)) && ITEMS[m[1]]) { var b = ITEMS[m[1]]; return { id: id, kind: 'similar', base: m[1], t: b.t, p: b.p, img: b.img, budget: +m[2] }; }
       if ((m = /^podbor(?:-(\d+))?$/.exec(id))) return { id: id, kind: 'podbor', t: 'Подбор букета флористом', budget: m[1] ? +m[1] : heroBudget };
-      if ((m = /^(.+)-(\d+)$/.exec(id)) && STEMS[m[1]]) { var s = STEMS[m[1]]; return { id: id, kind: 'stems', sid: m[1], t: s.n + (s.l ? ', ' + s.l : ''), p: s.p * +m[2], unit: s.p, q: +m[2], d: s.d, u: s.u, img: s.img }; }
+      if ((m = /^(.+)-(\d+)$/.exec(id)) && STEMS[m[1]]) { var s = STEMS[m[1]]; return { id: id, kind: 'stems', sid: m[1], t: s.n + (s.l ? ', ' + s.l : ''), p: s.p * +m[2], unit: s.p, q: +m[2], u: s.u, img: s.img }; }
       return null;
     }
     function dateWords(v) { var a = (v || '').split('-'); if (a.length !== 3) return ''; return (+a[2]) + ' ' + MG[+a[1] - 1]; }
@@ -594,13 +593,13 @@ function roseSVG(t, pal, o) {
       if (!cur) return '';
       var L = ['Здравствуйте!'];
       var c = cur;
-      if (c.kind === 'work') L.push('Хочу заказать: ' + c.t + ', пример за ' + fmt(c.p) + ' (' + c.m + '). Подтвердите, пожалуйста, актуальную стоимость и наличие.');
-      else if (c.kind === 'daisy') L.push('Хочу ' + c.t.charAt(0).toLowerCase() + c.t.slice(1) + ', как в примере за ' + fmt(c.p) + ' (' + c.m + '). Какая цена сейчас?');
-      else if (c.kind === 'similar') L.push('Хочу похожий букет на "' + c.t + '" (пример за ' + fmt(c.p) + ', ' + c.m + ') в бюджет до ' + fmt(c.budget) + '.');
+      if (c.kind === 'work') L.push('Хочу заказать: ' + c.t + ', пример за ' + fmt(c.p) + '. Подтвердите, пожалуйста, актуальную стоимость и наличие.');
+      else if (c.kind === 'daisy') L.push('Хочу ' + c.t.charAt(0).toLowerCase() + c.t.slice(1) + ', как в примере за ' + fmt(c.p) + '. Какая цена сейчас?');
+      else if (c.kind === 'similar') L.push('Хочу похожий букет на "' + c.t + '" (пример за ' + fmt(c.p) + ') в бюджет до ' + fmt(c.budget) + '.');
       else if (c.kind === 'podbor') L.push(c.budget ? 'Хочу букет на сумму до ' + fmt(c.budget) + '. Подберите, пожалуйста, что есть в салоне.' : 'Помогите, пожалуйста, подобрать букет.');
-      else if (c.kind === 'stems') L.push('Хочу заказать поштучно: ' + c.t + ', ' + c.q + ' шт. По цене от ' + c.d + ' это ' + fmt(c.p) + ' (' + fmt(c.unit) + ' за ' + (c.u === 'ветка' ? 'ветку' : c.u || 'стебель') + '). Подтвердите, пожалуйста, наличие и стоимость с упаковкой.');
+      else if (c.kind === 'stems') L.push('Хочу заказать поштучно: ' + c.t + ', ' + c.q + ' шт. Примерно ' + fmt(c.p) + ' (' + fmt(c.unit) + ' за ' + (c.u === 'ветка' ? 'ветку' : c.u || 'стебель') + '). Подтвердите, пожалуйста, наличие и стоимость с упаковкой.');
       else if (c.kind === 'wedding') L.push('Хочу обсудить свадебный букет, похожий на пример с сайта (' + c.t.toLowerCase() + ').');
-      else if (c.kind === 'plant') L.push('Интересует ' + c.t.toLowerCase() + ', пример за ' + fmt(c.p) + ' (' + c.m + '). Есть ли сейчас в салоне и какая цена сейчас?');
+      else if (c.kind === 'plant') L.push('Интересует ' + c.t.toLowerCase() + ', пример за ' + fmt(c.p) + '. Есть ли сейчас в салоне и какая цена сейчас?');
       var dw = dateWords(date.value), tw = time.value ? 'к ' + time.value : '';
       var when = [dw, tw].filter(Boolean).join(', ');
       if (c.kind === 'wedding') { if (dw) L.push('Дата свадьбы: ' + dw + '.'); }
@@ -627,7 +626,7 @@ function roseSVG(t, pal, o) {
       if (c.img) { img.src = c.img; img.alt = c.t; if (!img.parentNode) ph.appendChild(img); } else if (img.parentNode) { ph.removeChild(img); }
       nm.textContent = c.kind === 'similar' ? 'Похожий на: ' + c.t : c.t;
       pr.textContent = c.kind === 'similar' ? 'бюджет до ' + fmt(c.budget) : c.kind === 'podbor' ? (c.budget ? 'до ' + fmt(c.budget) : '') : c.p ? fmt(c.p) : '';
-      st.textContent = c.kind === 'work' || c.kind === 'daisy' || c.kind === 'plant' ? 'Пример цены · ' + c.m : c.kind === 'similar' ? 'Пример за ' + fmt(c.p) + ' · ' + c.m : c.kind === 'stems' ? c.q + ' шт по ' + fmt(c.unit) + ', цена от ' + c.d : c.kind === 'wedding' ? 'Цена по запросу' : 'Без примера: опишите пожелания';
+      st.textContent = c.kind === 'work' || c.kind === 'daisy' || c.kind === 'plant' ? '' : c.kind === 'similar' ? 'Пример за ' + fmt(c.p) : c.kind === 'stems' ? c.q + ' шт по ' + fmt(c.unit) : c.kind === 'wedding' ? 'Цена по запросу' : 'Без примера: опишите пожелания';
       simWrap.hidden = !(c.kind === 'work' || c.kind === 'similar');
       simBox.hidden = true; simBtn.setAttribute('aria-expanded', 'false');
       $$('[data-sim]', simBox).forEach(function (b) { b.classList.toggle('is-on', c.kind === 'similar' && +b.getAttribute('data-sim') === c.budget); });
@@ -642,7 +641,7 @@ function roseSVG(t, pal, o) {
       var cardOn = !wed || !!card.value.trim();
       cardFld.hidden = !cardOn; addCard.hidden = cardOn; addCard.setAttribute('aria-expanded', cardOn ? 'true' : 'false');
       if (wed) { addrWrap.hidden = true; pickup.hidden = true; } else setMode(mode);
-      status.textContent = ''; status.classList.remove('is-err', 'is-ok'); maxHelp.hidden = true;
+      status.textContent = ''; status.classList.remove('is-err', 'is-ok'); hint.hidden = false; vk2.hidden = true;
       refresh();
     }
     function open(id, how) {
@@ -720,26 +719,11 @@ function roseSVG(t, pal, o) {
     simOwn.addEventListener('change', function () { if (num(simOwn.value)) toSimilar(Math.max(300, num(simOwn.value))); });
     // отправка
     function say(text, warn) { status.textContent = text; status.classList.toggle('is-err', !!warn); status.classList.toggle('is-ok', !warn && !!text); }
-    function manual() { msg.focus(); msg.select(); say('Скопировать не получилось. Текст выделен: скопируйте его вручную и вставьте в чат.', true); }
-    tg.addEventListener('click', function () {
-      refresh();
-      tg.href = TG + '?text=' + encodeURIComponent(msg.value);
-      copyText(msg.value).then(function (ok) { say(ok ? 'Открываем Telegram. Текст также скопирован, если не подставится - вставьте его в чат.' : 'Открываем Telegram. Если текст не подставится, скопируйте его из поля выше.', !ok); });
-      setTimeout(function () { tg.href = TG; }, 0);
-    });
+    // ВКонтакте не принимает текст по ссылке: заказ копируется, чат открывается ссылкой (без JS она тоже ведёт в чат)
+    function manual() { hint.hidden = true; vk2.hidden = false; msg.focus(); msg.select(); say('Скопировать не получилось. Текст заказа выделен в поле выше: скопируйте его вручную и вставьте в чат.', true); }
     vk.addEventListener('click', function () {
       refresh();
-      copyText(msg.value).then(function (ok) { if (ok) say('Текст скопирован, вставьте его в чат ВКонтакте.'); else manual(); });
-    });
-    maxBtn.addEventListener('click', function () {
-      refresh();
-      copyText(msg.value).then(function (ok) { maxHelp.hidden = false; if (ok) say('Текст скопирован, вставьте его в чат MAX.'); else manual(); });
-    });
-    recopy.addEventListener('click', function () { copyText(msg.value).then(function (ok) { if (ok) say('Заказ снова скопирован, вставьте его в чат MAX.'); else manual(); }); });
-    $$('.js-copy', op).forEach(function (b) {
-      b.addEventListener('click', function () {
-        copyText(b.getAttribute('data-copy')).then(function (ok) { if (ok) say('Номер скопирован. Заказ в буфере заменён номером: после поиска нажмите "Скопировать заказ снова".', true); else say('Не скопировалось. Номер для поиска: +7 915 674-54-33', true); });
-      });
+      copyText(msg.value).then(function (ok) { if (ok) { hint.hidden = true; vk2.hidden = true; say('Текст заказа скопирован. Вставьте его в сообщение флористу.'); } else manual(); });
     });
     // прямая ссылка и перезагрузка: панель открывается по адресу
     var m0 = /^#zakaz-(.+)$/.exec(location.hash);
