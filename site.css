@@ -799,3 +799,18 @@ button.lnk { background: none; border: 0; padding: 0; font: inherit; font-weight
 /* ссылки и кнопки вне строки текста: зона нажатия 44 px */
 .hdr__mline .lnk, .crumbs a, .ct__route .lnk, .ord__rv > .lnk, .rs__calc > .lnk { display: inline-flex; align-items: center; min-height: 44px; }
 .mini { min-height: 44px; }
+/* r21: крупные планы и фото первого экрана ведут в заказ своей работы */
+.ed__a { position: absolute; inset: 0; display: block; color: var(--white); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.ed__a img { transition: transform 600ms var(--ease-out); }
+.ed__cap { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 12px; font-size: 14px; }
+.ed__t { flex: 1 1 180px; text-shadow: 0 1px 12px var(--black-a55); }
+.ed__go { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px; border-radius: var(--r); background: var(--cream); color: var(--em-3); font: 600 14px/1.2 var(--f-ui); white-space: nowrap; }
+.ptop__a { display: block; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.ptop__cap { display: block; margin-top: 8px; font-size: 13px; color: var(--on-em-2); }
+.ptop__go { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--cream); font: 600 14px/1.2 var(--f-ui); }
+.wd__ph { display: block; border-radius: var(--r-s); -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .ed__a:hover img { transform: scale(1.03); }
+  .ptop__a:hover .ptop__go, .ed__a:hover .ed__go { text-decoration: underline; text-underline-offset: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .ed__a img { transition: none; } }

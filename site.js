@@ -540,6 +540,8 @@ function roseSVG(t, pal, o) {
     qs.forEach(function (b) { b.addEventListener('click', function () { calcState.q = num(b.getAttribute('data-q')); own.value = ''; qs.forEach(function (x) { x.classList.toggle('is-on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); render(); }); });
     own.addEventListener('input', function () { var q = Math.min(501, num(own.value)); if (!q) return; calcState.q = q; qs.forEach(function (x) { x.classList.remove('is-on'); x.setAttribute('aria-pressed', 'false'); }); render(); });
     render();
+    // фото первого экрана: выбирает свой сорт в расчёте, якорь ведёт к расчёту
+    $$('[data-stem]').forEach(function (a) { a.addEventListener('click', function () { var r = $('#st-' + a.getAttribute('data-stem')); if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } }); });
   })();
 
   /* ---------- копирование: Clipboard API, запасной путь, иначе честный отказ ---------- */
