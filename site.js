@@ -600,6 +600,8 @@ function roseSVG(t, pal, o) {
       else if (c.kind === 'stems') L.push('Хочу заказать поштучно: ' + c.t + ', ' + c.q + ' шт. Примерно ' + fmt(c.p) + ' (' + fmt(c.unit) + ' за ' + (c.u === 'ветка' ? 'ветку' : c.u || 'стебель') + '). Подтвердите, пожалуйста, наличие и стоимость с упаковкой.');
       else if (c.kind === 'wedding') L.push('Хочу обсудить свадебный букет, похожий на пример с сайта (' + c.t.toLowerCase() + ').');
       else if (c.kind === 'plant') L.push('Интересует ' + c.t.toLowerCase() + ', пример за ' + fmt(c.p) + '. Есть ли сейчас в салоне и какая цена сейчас?');
+      // r27: ссылка на фото выбранной работы, чтобы флорист видел, что выбрали (адрес берётся от текущего сайта)
+      if (c.img) { try { L.push('Фото: ' + new URL(c.img, location.href).href); } catch (e) {} }
       var dw = dateWords(date.value), tw = time.value ? 'к ' + time.value : '';
       var when = [dw, tw].filter(Boolean).join(', ');
       if (c.kind === 'wedding') { if (dw) L.push('Дата свадьбы: ' + dw + '.'); }

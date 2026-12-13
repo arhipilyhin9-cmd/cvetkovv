@@ -824,3 +824,31 @@ button.lnk { background: none; border: 0; padding: 0; font: inherit; font-weight
 }
 /* r23: витрина листается только вбок, на iOS не тянется пальцем вниз */
 .shelf__track { overflow-y: hidden; }
+/* r27: правки по независимому аудиту v6 (TV6-02, 03, 04, 06) */
+.rs__stage { background: var(--bg-2); }
+.rs__tagpos { width: min(45%, 200px); }
+.ftag { padding-top: 36px; }
+.ftag__name { padding-right: 0; font-size: clamp(12.5px, 3.4vw, 15px); }
+.ftag__l { display: block; overflow-wrap: normal; word-break: normal; } /* слова целиком: "Пионовидная роза" / "Dragonfly", на самых узких - по словам */
+@media (min-width: 1024px) {
+  .rs { grid-template-columns: minmax(0, 540px) minmax(0, 600px); justify-content: center; align-items: center; column-gap: clamp(32px, 5vw, 72px); padding-block: clamp(40px, 5vw, 72px); }
+  .rs__stage { aspect-ratio: 3 / 4; border-radius: var(--r-s); }
+  .rs__photo--m, .ribbon--m { display: block; }
+  .rs__tagpos { left: 74%; top: auto; bottom: 5%; width: min(44%, 210px); transform: translateX(-50%); }
+  .rs__calc { padding: 0; max-width: 600px; }
+}
+.op__row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
+.op__row > .fld, .fld input { min-width: 0; }
+.seg { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.seg__b { min-width: 0; white-space: normal; padding-inline: 8px; }
+.ed__cap { align-items: flex-end; }
+.ed__t { flex: 0 1 auto; max-width: 100%; padding: 8px 12px; border-radius: var(--r); background: var(--surf); color: var(--ink); text-shadow: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .10); }
+.ftr { --ftr-ink: var(--ink); --ftr-ink-2: var(--ink-2); --ftr-line: var(--line-em); background: var(--bg-2); border-top: 1px solid var(--line); padding-block: 40px 24px; }
+.ftr__note { color: var(--ink-2); margin-top: 24px; padding-top: 16px; }
+@media (max-width: 1023px) {
+  .ftr__in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 16px; }
+  .ftr__brand, .ftr__col:last-child { grid-column: 1 / -1; }
+  .ftr__slogan { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 8px; font-size: 14px; }
+  .ftr__col a { min-height: 40px; }
+  .ftr__branch { width: 200px; opacity: .55; }
+}
