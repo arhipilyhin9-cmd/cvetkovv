@@ -814,3 +814,12 @@ button.lnk { background: none; border: 0; padding: 0; font: inherit; font-weight
   .ptop__a:hover .ptop__go, .ed__a:hover .ed__go { text-decoration: underline; text-underline-offset: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .ed__a img { transition: none; } }
+/* r23: первый экран каталога на ПК - фото занимает пустоту справа, высота по блоку слева */
+@media (min-width: 1280px) {
+  .ptop--cat { grid-template-columns: minmax(810px, 1fr) minmax(280px, 400px); column-gap: 56px; }
+  .ptop--cat .ptop__ph { grid-column: 2 !important; align-self: stretch; display: flex; flex-direction: column; }
+  .ptop--cat .ptop__a { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .ptop--cat .ptop__ph img { flex: 1 1 0; height: 0; min-height: 300px; aspect-ratio: auto; object-position: 50% 30%; }
+}
+/* r23: витрина листается только вбок, на iOS не тянется пальцем вниз */
+.shelf__track { overflow-y: hidden; }
