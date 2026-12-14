@@ -566,7 +566,7 @@ img.eng { height: auto; }
 /* ---------- внутренние страницы ---------- */
 .ptop { position: relative; background: var(--bg); color: var(--on-em); overflow: hidden; }
 .ptop__in { position: relative; display: grid; gap: 16px; padding-top: 16px; padding-bottom: 32px; }
-.crumbs { display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--on-em-2); }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--on-em-2); } /* r46: разделитель "/" по центру строки, а не у верхнего края ссылки высотой 44 px */
 .crumbs a { color: var(--em-link); min-height: 32px; display: inline-flex; align-items: center; }
 .crumbs span[aria-current] { display: inline-flex; align-items: center; }
 .ptop__h1 { position: relative; z-index: 2; max-width: 80%; min-width: min-content; font: 500 clamp(34px, 9vw, 60px)/1.06 var(--f-head); letter-spacing: -.016em; text-wrap: balance; }
