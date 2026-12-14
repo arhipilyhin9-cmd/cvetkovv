@@ -943,3 +943,36 @@ h1, .h2 { -webkit-hyphens: none; hyphens: none; }
 .no-js .grid:has(> .card) > .card .nojs-order { margin-bottom: var(--row-gap); }
 @media (min-width: 700px) { .ed { grid-row: span 4; } .grid:has(> .card) { --row-gap: 32px; } .grid:has(> .card) > .ed { min-height: 0; align-self: stretch; } }
 @media (min-width: 1024px) { .card__t { font-size: 16px; } .grid:has(> .card) { --row-gap: 36px; } }
+
+/* v8: цветы-гравюры в пустотах главной (эустома под витриной, пион у "Сколько роз", альстромерия у "Что есть в салоне").
+   Декор лежит под содержимым своего блока (isolation + z-index: -1): не перекрывает текст и рамку фокуса, не ловит нажатия,
+   стоит абсолютно и высоту блоков не меняет. Анимации нет. При крупном шрифте эустома и пион скрыты. */
+.shelf__eust, .rs__peony { display: none; }
+.shelf__eust .eng, .rs__peony .eng { display: block; width: 100%; height: auto; }
+@media (min-width: 1024px) {
+  .shelf__bar { position: relative; isolation: isolate; }
+  .shelf__eust { display: block; position: absolute; z-index: -1; right: var(--pad); top: 8px; width: 340px; pointer-events: none; }
+  /* после выбора бюджета подпись растягивается и стрелки уходят вправо - ветка встаёт левее стрелок */
+  .shelf__bar:has(.shelf__state:not(:empty)) .shelf__eust { right: calc(var(--pad) + 128px); }
+  .rs { padding-bottom: clamp(32px, 3vw, 48px); }
+  .rs + .asrt { padding-top: clamp(40px, 4vw, 56px); }
+  /* ссылка "Все сорта и цены поштучно" по ширине текста: раньше её коробка и рамка фокуса тянулись на всю колонку, через место пиона */
+  .rs__calc > .lnk { justify-self: start; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) { .shelf__bar:has(.shelf__state:not(:empty)) .shelf__eust { display: none; } }
+@media (min-width: 1280px) {
+  .shelf__eust { width: 400px; }
+  .rs__calc { position: relative; isolation: isolate; }
+  /* левый край - за концом строки "Упаковку, наличие..." (около 425 px от начала колонки), головка цветка в 25-30 px правее неё */
+  .rs__peony { display: block; position: absolute; z-index: -1; left: 440px; bottom: -4px; width: 170px; pointer-events: none; }
+}
+@media (min-width: 1280px) and (max-width: 1439px) { .shelf__bar:has(.shelf__state:not(:empty)) .shelf__eust { width: 330px; } }
+@media (min-width: 1440px) { .shelf__eust { width: 444px; } .rs__peony { left: 450px; width: 232px; } }
+.mid-text .shelf__eust, .big-text .shelf__eust, .mid-text .rs__peony, .big-text .rs__peony { display: none; }
+.sec__sprig--alst { width: 214px; margin-top: -22px; opacity: 1; pointer-events: none; }
+.sec__sprig--alst .m-alst { display: none; }
+@media (max-width: 1023px) {
+  .sec__sprig--alst { width: 150px; margin-top: 0; }
+  .sec__sprig--alst .d-alst { display: none; }
+  .sec__sprig--alst .m-alst { display: block; }
+}
