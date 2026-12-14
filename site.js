@@ -210,7 +210,7 @@ function roseSVG(t, pal, o) {
     var pr = D.createElement('span'); pr.setAttribute('aria-hidden', 'true'); pr.textContent = 'Ш';
     pr.style.cssText = 'position:absolute;left:-999px;top:0;visibility:hidden;font:16px/1 sans-serif;white-space:nowrap';
     D.body.appendChild(pr);
-    var check = function () { D.documentElement.classList.toggle('big-text', pr.getBoundingClientRect().height / 16 >= 1.4); };
+    var check = function () { var k = pr.getBoundingClientRect().height / 16; D.documentElement.classList.toggle('big-text', k >= 1.4); D.documentElement.classList.toggle('mid-text', k >= 1.2); };
     check();
     // размер шрифта в системе может поменяться после загрузки: следим за пробой
     if (W.ResizeObserver) new ResizeObserver(check).observe(pr); else W.addEventListener('load', check);
@@ -224,6 +224,16 @@ function roseSVG(t, pal, o) {
   var fmt = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽'; };
   var fmtNb = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽'; };
   var plural = function (n, a, b, c) { var t = n % 100, u = n % 10; return t > 10 && t < 20 ? c : u === 1 ? a : u > 1 && u < 5 ? b : c; };
+  // v7 (TV6-16): на устройстве (localStorage) 24 часа хранится только id выбора: работа, количество или бюджет зашиты в нём.
+  // Адрес, открытка, пожелания, дата - только во вкладке (sessionStorage). Сохранённое никуда не отправляется: сайт статический, запросов с ним нет
+  var CHOICE = 'cv-choice', DAY = 864e5;
+  function remember(id) { try { localStorage.setItem(CHOICE, JSON.stringify({ id: String(id), t: Date.now() })); } catch (e) {} }
+  function forget() { try { localStorage.removeItem(CHOICE); } catch (e) {} }
+  function recall() {
+    try { var o = JSON.parse(localStorage.getItem(CHOICE) || 'null'), age = o ? Date.now() - o.t : -1;
+      if (o && typeof o.id === 'string' && age >= 0 && age < DAY) return o.id; forget(); } catch (e) {}
+    return null;
+  }
   var num = function (v) { var n = parseInt(String(v).replace(/\D/g, ''), 10); return isFinite(n) ? n : 0; };
   // блокировка прокрутки под меню и панелями без overflow на body: страница фиксируется на месте и возвращается туда же
   var lockers = {}, lockY = 0;
@@ -281,42 +291,48 @@ function roseSVG(t, pal, o) {
     D.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.classList.contains('is-open')) shut(); });
   })();
 
-  /* ---------- раскрытие бутона: один раз за сессию, без JS и при reduced motion - сразу итог ---------- */
+  /* ---------- раскрытие бутона: один раз за сессию, без JS и при reduced motion - сразу итог ----------
+     v7: стебель, роза и лист веточки - картинки из внешних файлов (в файле розы - готовая роза). Анимация рисует розу
+     слоем поверх той же геометрии (data-bloom у картинки розы), картинку розы прячет, стебель и лист поворачивает, как раньше группу. */
   (function () {
     if (typeof roseSVG !== 'function') return;
-    var roses = $$('.bloom').filter(function (g) { var s = g.ownerSVGElement; return s && s.getBoundingClientRect().width > 0; });
-    if (!roses.length) return;
+    var heads = $$('img.eng-rose[data-bloom]').filter(function (i) { return i.getBoundingClientRect().width > 0; });
+    if (!heads.length) return;
     var seen = false;
     try { seen = sessionStorage.getItem('cv-bloom') === '1'; } catch (e) { seen = true; }
     var q = new URLSearchParams(location.search);
     var frame = q.get('bloom'); // для проверки кадров: ?bloom=0 / 0.5 / 1
     if (frame === null && (seen || RM.matches)) return;
+    var NS = 'http://www.w3.org/2000/svg';
+    var mk = function (tag, attrs) { var el = D.createElementNS(NS, tag); for (var k in attrs) el.setAttribute(k, attrs[k]); return el; };
     // старт - тугой бутон в чашелистиках, финал - раскрытая роза (ширина головки растёт почти втрое)
-    var cfg = function (g) { if (!g._c) { try { g._c = { pal: JSON.parse(g.getAttribute('data-pal')), o: JSON.parse(g.getAttribute('data-o')) }; } catch (e) { g._c = null; } } return g._c; };
-    var paint = function (g, k, full) {
-      var c = cfg(g); if (!c) return;
-      var o = { seed: c.o.seed, az: c.o.az, u: c.o.u, lite: !full };
-      g.innerHTML = roseSVG(k, c.pal, o);
-    };
-    var parts = roses.map(function (g) {
-      var svg = g.ownerSVGElement;
-      return { g: g, stem: $('.stem-top', svg), leaf: $('.twig-leaf', svg.closest('.pick') || D) };
-    });
+    var parts = heads.map(function (img) {
+      var c; try { c = JSON.parse(img.getAttribute('data-bloom')); } catch (e) { return null; }
+      var svg = mk('svg', { 'class': img.className.replace('eng-rose', 'eng-bloom'), viewBox: '0 0 ' + c.vb[0] + ' ' + c.vb[1], width: c.vb[0], height: c.vb[1], 'aria-hidden': 'true', focusable: 'false' });
+      if (c.par) svg.setAttribute('preserveAspectRatio', c.par);
+      var top = mk('g', { 'class': 'stem-top' }); top.style.transformOrigin = c.org[0] + 'px ' + c.org[1] + 'px';
+      var tr = mk('g', { transform: c.tr }), g = mk('g', { 'class': 'bloom' });
+      tr.appendChild(g); top.appendChild(tr); svg.appendChild(top);
+      img.parentNode.insertBefore(svg, img.nextSibling); img.style.visibility = 'hidden';
+      var stem = $('img.eng-stem.eng--hero-' + c.v, img.parentNode);
+      return { g: g, c: c, top: top, stem: stem, base: stem ? getComputedStyle(stem).transform : 'none' };
+    }).filter(Boolean);
+    var leaves = $$('img.twig-leaf');
+    var paint = function (p, k, full) { p.g.innerHTML = roseSVG(k, p.c.pal, { seed: p.c.o.seed, az: p.c.o.az, u: p.c.o.u, lite: !full }); };
     var setPose = function (k) {
-      parts.forEach(function (p) {
-        if (p.stem) p.stem.style.transform = 'rotate(' + (1.4 * (1 - k)).toFixed(3) + 'deg)';
-        $$('.twig-leaf').forEach(function (l) { l.style.transform = 'rotate(' + (10 * (1 - k)).toFixed(2) + 'deg)'; });
-      });
+      var r = 'rotate(' + (1.4 * (1 - k)).toFixed(3) + 'deg)';
+      parts.forEach(function (p) { p.top.style.transform = r; if (p.stem) p.stem.style.transform = k >= 1 ? '' : (p.base !== 'none' ? p.base + ' ' : '') + r; });
+      leaves.forEach(function (l) { l.style.transform = k >= 1 ? '' : 'rotate(' + (10 * (1 - k)).toFixed(2) + 'deg)'; });
     };
-    if (frame !== null) { var f = Math.max(0, Math.min(1, parseFloat(frame) || 0)); parts.forEach(function (p) { paint(p.g, f, true); }); setPose(f); return; }
-    parts.forEach(function (p) { paint(p.g, 0); }); setPose(0);
+    if (frame !== null) { var f = Math.max(0, Math.min(1, parseFloat(frame) || 0)); parts.forEach(function (p) { paint(p, f, true); }); setPose(f); return; }
+    parts.forEach(function (p) { paint(p, 0); }); setPose(0);
     try { sessionStorage.setItem('cv-bloom', '1'); } catch (e) {}
     var start = 0, DUR = 1800;
     var ease = function (x) { return 1 - Math.pow(1 - x, 3); };
     var step = function (now) {
       if (!start) start = now;
       var x = Math.min(1, (now - start) / DUR), k = ease(x);
-      parts.forEach(function (p) { paint(p.g, k, x >= 1); }); setPose(k);
+      parts.forEach(function (p) { paint(p, k, x >= 1); }); setPose(x >= 1 ? 1 : k);
       if (x < 1) requestAnimationFrame(step);
     };
     setTimeout(function () { requestAnimationFrame(step); }, 300);
@@ -455,9 +471,13 @@ function roseSVG(t, pal, o) {
     var btn = $('.rs__btn', rs), own = $('#df-own'), out = $('.rs__total--own', rs);
     var price = STEMS['roza-dragonfly'] ? STEMS['roza-dragonfly'].p : 260;
     var set = function (q) { btn.setAttribute('data-item', 'roza-dragonfly-' + q); };
-    $$('input[name="df-q"]', rs).forEach(function (r) { r.addEventListener('change', function () { rs.classList.remove('is-own'); own.value = ''; set(r.value); }); });
+    var hint = $('#df-hint'), say = function (s) { hint.textContent = s; hint.hidden = !s; };
+    $$('input[name="df-q"]', rs).forEach(function (r) { r.addEventListener('change', function () { rs.classList.remove('is-own'); own.value = ''; say(''); set(r.value); }); });
+    // большое фото с биркой - тот же заказ, что и кнопка: с выбранным сейчас количеством
+    var stage = $('.rs__stage', rs); if (stage) stage.addEventListener('click', function () { btn.click(); });
     own.addEventListener('input', function () {
-      var q = Math.min(301, num(own.value));
+      var n = num(own.value), q = Math.min(301, n);
+      say(own.value === '' && !own.validity.badInput ? '' : !n ? 'Укажите количество от 1' : n > 301 ? 'В расчёте до 301 розы. Если нужно больше, напишите флористу' : '');
       if (!q) { rs.classList.remove('is-own'); var c = $('input[name="df-q"]:checked', rs); set(c ? c.value : 7); return; }
       rs.classList.add('is-own'); out.hidden = false;
       out.innerHTML = '<span></span> - <b></b>';
@@ -470,6 +490,8 @@ function roseSVG(t, pal, o) {
   (function () {
     var btn = $('.dz__btn'); if (!btn) return;
     $$('.dz__r').forEach(function (r) { r.addEventListener('change', function () { btn.setAttribute('data-item', 'post-465-' + r.value); }); });
+    // большое фото ромашек - заказ выбранного варианта (его цена и фото)
+    var fr = $('.dz__frame'); if (fr) fr.addEventListener('click', function () { btn.click(); });
   })();
 
   /* ---------- каталог: бюджет и настроение ---------- */
@@ -536,8 +558,11 @@ function roseSVG(t, pal, o) {
       order.setAttribute('data-item', calcState.id + '-' + calcState.q);
     }
     $$('input[name="stem"]').forEach(function (r) { r.addEventListener('change', function () { calcState.id = r.value; render(); if (!DESK.matches) { $('#calc-sum').scrollIntoView({ behavior: RM.matches ? 'auto' : 'smooth', block: 'nearest' }); } }); });
-    qs.forEach(function (b) { b.addEventListener('click', function () { calcState.q = num(b.getAttribute('data-q')); own.value = ''; qs.forEach(function (x) { x.classList.toggle('is-on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); render(); }); });
-    own.addEventListener('input', function () { var q = Math.min(501, num(own.value)); if (!q) return; calcState.q = q; qs.forEach(function (x) { x.classList.remove('is-on'); x.setAttribute('aria-pressed', 'false'); }); render(); });
+    qs.forEach(function (b) { b.addEventListener('click', function () { calcState.q = num(b.getAttribute('data-q')); own.value = ''; hint.hidden = true; qs.forEach(function (x) { x.classList.toggle('is-on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); render(); }); });
+    var hint = $('#calc-hint'), say = function (s) { hint.textContent = s; hint.hidden = !s; };
+    own.addEventListener('input', function () { var n = num(own.value), q = Math.min(501, n);
+      say(own.value === '' && !own.validity.badInput ? '' : !n ? 'Укажите количество от 1' : n > 501 ? 'В расчёте до 501 стебля. Если нужно больше, напишите флористу' : '');
+      if (!q) return; calcState.q = q; qs.forEach(function (x) { x.classList.remove('is-on'); x.setAttribute('aria-pressed', 'false'); }); render(); });
     render();
     // фото первого экрана: выбирает свой сорт в расчёте, якорь ведёт к расчёту
     $$('[data-stem]').forEach(function (a) { a.addEventListener('click', function () { var r = $('#st-' + a.getAttribute('data-stem')); if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } }); });
@@ -624,7 +649,7 @@ function roseSVG(t, pal, o) {
       refresh();
     }
     function show(c) {
-      cur = c;
+      cur = c; remember(c.id);
       if (c.img) { img.src = c.img; img.alt = c.t; if (!img.parentNode) ph.appendChild(img); } else if (img.parentNode) { ph.removeChild(img); }
       nm.textContent = c.kind === 'similar' ? 'Похожий на: ' + c.t : c.t;
       pr.textContent = c.kind === 'similar' ? 'бюджет до ' + fmt(c.budget) : c.kind === 'podbor' ? (c.budget ? 'до ' + fmt(c.budget) : '') : c.p ? fmt(c.p) : '';
@@ -727,8 +752,40 @@ function roseSVG(t, pal, o) {
       refresh();
       copyText(msg.value).then(function (ok) { if (ok) { hint.hidden = true; vk2.hidden = true; say('Текст заказа скопирован. Вставьте его в сообщение флористу.'); } else manual(); });
     });
-    // прямая ссылка и перезагрузка: панель открывается по адресу
+    // прямая ссылка и перезагрузка: панель открывается по адресу. Старая ссылка на работу, которой больше нет: адрес без хэша и пояснение
     var m0 = /^#zakaz-(.+)$/.exec(location.hash);
-    if (m0) { var id0 = decodeURIComponent(m0[1]); if (!open(id0, 'replace')) history.replaceState(null, '', location.pathname + location.search); }
+    if (m0) {
+      var id0 = decodeURIComponent(m0[1]);
+      if (!open(id0, 'replace')) {
+        history.replaceState(null, '', location.pathname + location.search);
+        var home = (D.querySelector('[data-qa="logo"]') || {}).href || location.href;
+        notice('Этой работы уже нет на сайте. Посмотрите другие букеты с ценами.', 'Смотреть букеты', function () { location.href = new URL('bukety/', home).href; });
+      }
+    } else {
+      // v7 (TV6-16): выбор, сохранённый на устройстве (24 часа), показываем один раз за вкладку - после возврата из ВК видно, что было выбрано
+      var rid = recall(), rc = rid && resolve(rid), seen = true;
+      try { seen = sessionStorage.getItem('cv-choice-shown') === '1'; sessionStorage.setItem('cv-choice-shown', '1'); } catch (e) {}
+      if (rc && !seen) notice('Вы выбирали: ' + label(rc) + '.', 'Открыть заказ', function () { open(rid, 'push'); }, true);
+    }
+    function label(c) {
+      if (c.kind === 'stems') return c.t + ', ' + c.q + ' шт, примерно ' + fmt(c.p);
+      if (c.kind === 'similar') return 'похожий на "' + c.t + '" в бюджет до ' + fmt(c.budget);
+      if (c.kind === 'podbor') return 'подбор букета флористом' + (c.budget ? ' на сумму до ' + fmt(c.budget) : '');
+      return c.t + (c.p ? ', пример за ' + fmt(c.p) : '');
+    }
   })();
+
+  /* ---------- строка-напоминание под шапкой (выбор с прошлого визита, устаревшая ссылка) ---------- */
+  function notice(text, go, act, closable) {
+    var main = D.querySelector('main'); if (!main) return;
+    var n = D.createElement('div'); n.className = 'notice'; n.setAttribute('role', 'status');
+    n.innerHTML = '<div class="wrap notice__in"><p class="notice__t"></p><button type="button" class="notice__go"></button></div>';
+    $('.notice__t', n).textContent = text; var g = $('.notice__go', n); g.textContent = go;
+    g.addEventListener('click', function () { n.remove(); act(); });
+    if (closable) {
+      var x = D.createElement('button'); x.type = 'button'; x.className = 'notice__x'; x.setAttribute('aria-label', 'Скрыть и забыть выбор'); x.textContent = '\u00d7';
+      x.addEventListener('click', function () { n.remove(); forget(); }); $('.notice__in', n).appendChild(x);
+    }
+    main.insertBefore(n, main.firstChild);
+  }
 })();
