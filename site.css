@@ -976,3 +976,24 @@ h1, .h2 { -webkit-hyphens: none; hyphens: none; }
   .sec__sprig--alst .d-alst { display: none; }
   .sec__sprig--alst .m-alst { display: block; }
 }
+
+/* v8.2: больше цветов на телефоне (до 767 px). Две чёткие гравюры (пион у ссылки "Все сорта", эустома у заголовка "Что приходит")
+   и две призрачные (гортензия за заголовком "Другие работы", тюльпаны в отзывах) - тот же приём, что роза в подвале.
+   Всё под текстом и не ловит нажатия, высоты блоков не меняются. ПК и планшет как в v8.1. */
+.rs__peony-m, .feat__ghost, .kb__eust, .rv__ghost { display: none; }
+.rs__peony-m .eng, .feat__ghost .eng, .kb__eust .eng, .rv__ghost .eng { display: block; width: 100%; height: auto; }
+@media (max-width: 767px) {
+  .rs__calc { position: relative; isolation: isolate; }
+  .rs__calc > .lnk { justify-self: start; } /* коробка ссылки по тексту: рамка фокуса не тянется через место пиона */
+  .rs__peony-m { display: block; position: absolute; z-index: -1; right: 8px; bottom: 6px; width: min(170px, calc(100vw - 228px)); pointer-events: none; }
+  .feat { position: relative; isolation: isolate; overflow: clip; }
+  .feat__ghost { display: block; position: absolute; z-index: -1; top: 0; right: -104px; width: 290px; pointer-events: none; }
+  .kb .sec__head { position: relative; isolation: isolate; }
+  .kb__eust { display: block; position: absolute; z-index: -1; right: 0; top: 2px; width: min(128px, calc(100vw - 276px)); pointer-events: none; }
+  .ord__rv { position: relative; isolation: isolate; }
+  .rv__ghost { display: block; position: absolute; z-index: -1; left: calc(-1 * var(--pad)); top: 50%; width: 250px; translate: 0 -50%; pointer-events: none; }
+}
+@media (max-width: 359px) { .rs__peony-m { display: none; } }
+@media (max-width: 374px) { .kb__eust { display: none; } }
+/* чёткие гравюры стоят впритык к концу строк: при любом увеличении текста (up-text, от 102%) они прячутся, призрачные остаются */
+.up-text .rs__peony-m, .up-text .kb__eust { display: none; }

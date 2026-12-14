@@ -210,7 +210,7 @@ function roseSVG(t, pal, o) {
     var pr = D.createElement('span'); pr.setAttribute('aria-hidden', 'true'); pr.textContent = 'Ш';
     pr.style.cssText = 'position:absolute;left:-999px;top:0;visibility:hidden;font:16px/1 sans-serif;white-space:nowrap';
     D.body.appendChild(pr);
-    var check = function () { var k = pr.getBoundingClientRect().height / 16; D.documentElement.classList.toggle('big-text', k >= 1.4); D.documentElement.classList.toggle('mid-text', k >= 1.2); };
+    var check = function () { var k = pr.getBoundingClientRect().height / 16; D.documentElement.classList.toggle('big-text', k >= 1.4); D.documentElement.classList.toggle('mid-text', k >= 1.2); D.documentElement.classList.toggle('up-text', k >= 1.02); }; // up-text (v8.2): любое увеличение - чёткие гравюры у текста на телефоне прячутся
     check();
     // размер шрифта в системе может поменяться после загрузки: следим за пробой
     if (W.ResizeObserver) new ResizeObserver(check).observe(pr); else W.addEventListener('load', check);
