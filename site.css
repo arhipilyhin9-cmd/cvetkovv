@@ -850,3 +850,19 @@ button.lnk { background: none; border: 0; padding: 0; font: inherit; font-weight
   .ftr__slogan { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 8px; font-size: 14px; }
   .ftr__branch { width: 200px; opacity: .55; }
 }
+/* r28: замечания Архипа по живому сайту */
+/* "Сколько роз" на ПК: фото по высоте колонки расчёта, кадр по розам, бирка без ленты и люверса */
+@media (min-width: 1024px) {
+  .rs { align-items: stretch; }
+  .rs__stage { aspect-ratio: auto; min-height: 360px; }
+  .rs__calc { align-self: center; }
+  .rs__photo--m img { object-position: 50% 28%; }
+  .ribbon--m { display: none; }
+  .rs__tagpos, .big-text .rs__tagpos { left: auto; right: 24px; bottom: 24px; transform: none; width: min(46%, 210px); }
+  .ftag__hole { display: none; }
+}
+/* витрина: у обычных фото (без выреза) бирка на бумажной полосе, основание букета над биркой */
+.work--flat { grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; background: var(--surf); border-radius: var(--r-s); overflow: hidden; }
+.work--flat .work__ph { position: relative; inset: auto; grid-row: 1; }
+.work--flat .work__img { object-position: 50% 80%; }
+.work--flat .work__tag { grid-row: 2; margin-top: -6cqw; }
