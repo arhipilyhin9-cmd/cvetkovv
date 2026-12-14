@@ -924,3 +924,22 @@ h1, .h2 { -webkit-hyphens: none; hyphens: none; }
 .work--flat .work__ph { position: relative; inset: auto; grid-row: 1; }
 .work--flat .work__img { object-position: 50% 80%; }
 .work--flat .work__tag { grid-row: 2; margin-top: -6cqw; }
+
+/* r35: карточки работ (главная "Другие работы салона", каталог) - ряд выровнен через subgrid: фото, название, цена, кнопка на одних линиях.
+   "Хочу такой" и свадебное "Хочу похожий" - контурная кнопка на всю ширину. Сама карточка без рамки и фона. */
+.card { grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; align-content: stretch; }
+.no-js .card { grid-row: span 5; }
+.card__ph { margin-bottom: 10px; }
+.card__t { font: 500 15px/1.3 var(--f-ui); color: var(--ink); }
+.card__pr { margin-top: 6px; }
+.card__btn, .wd__btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--act); border-radius: var(--r-s); background: transparent; color: var(--act); font: 550 15px/1.2 var(--f-ui); text-align: center; text-decoration: none; transition: background-color var(--t-fast) ease, transform var(--t-fast) var(--ease-out); -webkit-tap-highlight-color: transparent; }
+.card__btn { align-self: end; }
+.card__btn .ic, .wd__btn .ic { width: 13px; height: 13px; flex: none; }
+.card__btn:active, .wd__btn:active { background: var(--sel); transform: translateY(1px); }
+@media (hover: hover) and (pointer: fine) { .card__btn:hover, .wd__btn:hover { background: #E9EAE6; text-decoration: none; } }
+/* промежуток между рядами сетки задаём отступом снизу: иначе Chrome держит промежуток родителя минимальной высотой строки названия внутри subgrid */
+.grid:has(> .card) { --row-gap: 24px; row-gap: 0; }
+.grid:has(> .card) > .card .card__btn, .grid:has(> .card) > .ed { margin-bottom: var(--row-gap); }
+.no-js .grid:has(> .card) > .card .nojs-order { margin-bottom: var(--row-gap); }
+@media (min-width: 700px) { .ed { grid-row: span 4; } .grid:has(> .card) { --row-gap: 32px; } .grid:has(> .card) > .ed { min-height: 0; align-self: stretch; } }
+@media (min-width: 1024px) { .card__t { font-size: 16px; } .grid:has(> .card) { --row-gap: 36px; } }
