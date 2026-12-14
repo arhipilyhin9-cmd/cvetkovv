@@ -236,14 +236,14 @@ function roseSVG(t, pal, o) {
   }
   var num = function (v) { var n = parseInt(String(v).replace(/\D/g, ''), 10); return isFinite(n) ? n : 0; };
   // блокировка прокрутки под меню и панелями без overflow на body: страница фиксируется на месте и возвращается туда же
-  var lockers = {}, lockY = 0;
+  var lockers = {}, lockY = 0, lockNoRestore = false;
   var lock = function (who, on) {
     var b = D.body, any = Object.keys(lockers).length > 0;
     if (on) { if (lockers[who]) return; lockers[who] = 1; if (any) return; lockY = W.scrollY; b.style.position = 'fixed'; b.style.top = -lockY + 'px'; b.style.left = '0'; b.style.right = '0'; b.classList.add('is-locked'); return; }
     if (!lockers[who]) return; delete lockers[who];
     if (Object.keys(lockers).length) return;
     b.style.position = ''; b.style.top = ''; b.style.left = ''; b.style.right = ''; b.classList.remove('is-locked');
-    W.scrollTo({ top: lockY, left: 0, behavior: 'instant' });
+    if (!lockNoRestore) W.scrollTo({ top: lockY, left: 0, behavior: 'instant' });
   };
 
   /* ---------- шапка: плашка под пунктом меню ---------- */
@@ -265,30 +265,112 @@ function roseSVG(t, pal, o) {
     nav.addEventListener('focusout', function (e) { if (!nav.contains(e.relatedTarget)) move(null); });
   })();
 
-  /* ---------- меню телефона ---------- */
+  /* ---------- меню телефона (v9) ----------
+     Раньше любая ссылка с "#" закрывала меню так же, как крестик: страница возвращалась на старое место, фокус шёл на кнопку меню,
+     а следом браузер прыгал к якорю. Эти три действия спорили, и результат зависел от телефона ("то перекидывает, то нет").
+     Теперь три разных пути:
+     1) крестик, фон, Escape, кнопка "Назад" - меню закрывается, страница на прежнем месте, фокус на кнопке меню;
+     2) ссылка на другую страницу - обычный переход, без возврата фокуса и видимой прокрутки (меню остаётся до смены страницы);
+     3) якорь на этой же странице - блокировка снимается без возврата позиции, страница сразу встаёт на блок, фокус - на блок.
+     Открытое меню - отдельная запись истории, поэтому системная "Назад" закрывает его, а не уводит со страницы.
+     pushState не вызывает hashchange: адрес якоря ставится через replaceState, без второго прыжка. */
   (function () {
     var btn = $('[data-qa="menu-btn"]'), menu = $('#menu'); if (!btn || !menu) return;
-    var close = $('.menu__close', menu), last = null;
-    var open = function () {
-      last = D.activeElement; menu.classList.add('is-open'); btn.setAttribute('aria-expanded', 'true');
-      lock('menu', true); setTimeout(function () { close.focus(); }, 30);
-    };
-    var shut = function () {
-      menu.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); lock('menu', false);
-      if (last && last.focus) last.focus();
-    };
-    // со скриптом это кнопка, а не ссылка на #menu: без JS меню открывается через :target
+    var close = $('.menu__close', menu), inner = $('.menu__in', menu);
+    var isOpen = false, pushed = false, waitPop = false, reopen = false, leaveTo = null;
+    // позиция страницы хранится в её записи истории на время открытого меню: Firefox после перехода из меню и "Назад"
+    // открывает страницу сверху, а не там, где её оставили. Восстанавливаем сами, только если браузер этого не сделал
+    var stripY = function () { var st = history.state; if (st && st.cvY != null) { var o = {}; for (var k in st) if (k !== 'cvY') o[k] = st[k]; history.replaceState(Object.keys(o).length ? o : null, '', location.href); } };
+    (function () {
+      var nav = W.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null, st = history.state;
+      if (!nav || nav.type !== 'back_forward' || !st || !(st.cvY > 0)) return;
+      var y = st.cvY, fix = function () { if (Math.abs(W.scrollY - y) > 2 && !isOpen) W.scrollTo({ top: y, left: 0, behavior: 'instant' }); stripY(); };
+      if (D.readyState === 'complete') fix(); else W.addEventListener('load', function () { setTimeout(fix, 0); });
+    })();
+    // со скриптом это кнопки, а не ссылки на #menu и #: без JS меню открывается через :target
     [btn, close].forEach(function (el) {
       el.removeAttribute('href'); el.setAttribute('role', 'button'); el.tabIndex = 0;
       el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
     });
+    if (history.state && history.state.menu) history.replaceState(null, '', location.href); // перезагрузка с открытым меню
+    var show = function (on) { isOpen = on; menu.classList.toggle('is-open', on); btn.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+    function open() {
+      if (isOpen) return;
+      if (waitPop) { reopen = true; return; } // предыдущее закрытие ещё убирает свою запись истории
+      // запись истории - до блокировки: браузер запоминает для исходной записи настоящую позицию страницы, а не 0 под блокировкой
+      try { history.replaceState(Object.assign({}, history.state, { cvY: Math.round(W.scrollY) }), '', location.href); history.pushState({ menu: 1 }, '', location.href); pushed = true; } catch (e) { pushed = false; }
+      var gh = $('.menu__ghost img[data-src]', menu); if (gh) { gh.src = gh.getAttribute('data-src'); gh.removeAttribute('data-src'); }
+      show(true); lock('menu', true); inner.scrollTop = 0;
+      setTimeout(function () { if (isOpen) close.focus({ preventScroll: true }); }, 30);
+    }
+    // путь 1: вернуть всё как было
+    function dismiss(fromPop) {
+      if (!isOpen) return;
+      show(false); lock('menu', false);
+      btn.focus({ preventScroll: true });
+      if (!fromPop && pushed) { pushed = false; waitPop = true; history.back(); setTimeout(function () { if (waitPop) { waitPop = false; if (reopen) { reopen = false; open(); } } }, 600); }
+      pushed = false;
+    }
     btn.addEventListener('click', function (e) { e.preventDefault(); open(); });
-    close.addEventListener('click', function (e) { e.preventDefault(); shut(); });
+    close.addEventListener('click', function (e) { e.preventDefault(); dismiss(false); });
     menu.addEventListener('click', function (e) {
-      if (e.target === menu) shut();
-      var a = e.target.closest('a[href]'); if (a && a.getAttribute('href').indexOf('#') !== -1) shut();
+      if (e.target === menu) { dismiss(false); return; }
+      var a = e.target.closest('a[href]'); if (!a || !isOpen) return;
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank') return;
+      var u; try { u = new URL(a.href, location.href); } catch (err) { return; }
+      if (u.origin !== location.origin || !/^https?:$/.test(u.protocol)) return; // звонок, карты: меню не трогаем
+      var same = u.pathname === location.pathname && u.search === location.search;
+      e.preventDefault();
+      if (!same) {
+        // путь 2: обычный переход, как по ссылке вне меню. Меню остаётся на экране до смены страницы, фокус и прокрутка не трогаются.
+        // (Пробовали сначала убрать запись меню через history.back(), а потом перейти: в Firefox история от этого путается.)
+        if (leaveTo) return; // второе нажатие по пункту
+        leaveTo = u.href;
+        if (pushed) location.replace(u.href); else location.href = u.href; // запись меню заменяется новой страницей: "Назад" вернёт сюда же
+        return;
+      }
+      // путь 3: якорь или эта же страница. Позицию не возвращаем: сразу ставим страницу на цель
+      var id = u.hash ? decodeURIComponent(u.hash.slice(1)) : '';
+      var target = id ? D.getElementById(id) : ($('main h1') || $('main'));
+      show(false); lockRelease();
+      var h = u.hash || '';
+      try { history.replaceState(null, '', location.pathname + location.search + h); } catch (err) {} // запись меню становится записью якоря
+      pushed = false;
+      if (target) {
+        if (!target.hasAttribute('tabindex') && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(target.tagName)) target.setAttribute('tabindex', '-1');
+        if (id) target.scrollIntoView({ block: 'start', behavior: 'instant' }); else W.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        target.focus({ preventScroll: true });
+      }
     });
-    D.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.classList.contains('is-open')) shut(); });
+    // снять блокировку без возврата на старое место (для пути 3)
+    function lockRelease() { lockNoRestore = true; lock('menu', false); lockNoRestore = false; }
+    D.addEventListener('keydown', function (e) {
+      if (!isOpen) return;
+      if (e.key === 'Escape') { e.preventDefault(); dismiss(false); return; }
+      if (e.key === 'Tab') { // фокус не уходит под меню
+        var f = $$('a[href], [role="button"][tabindex="0"]', menu).filter(function (x) { return x.offsetParent !== null; });
+        if (!f.length) return;
+        var first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && D.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && D.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+    // "Назад": закрыть меню. Своё history.back() после крестика пропускаем
+    W.addEventListener('popstate', function () {
+      stripY();
+      if (waitPop) { waitPop = false; if (reopen) { reopen = false; open(); } return; }
+      if (isOpen) dismiss(true);
+    });
+    // возврат из кэша страниц (bfcache) после перехода из меню: меню закрыто, прокрутка не заблокирована
+    W.addEventListener('pageshow', function (e) {
+      if (!e.persisted) return;
+      if (isOpen) { show(false); lock('menu', false); }
+      pushed = false; waitPop = false; reopen = false; leaveTo = null;
+      if (history.state && history.state.menu) history.replaceState(null, '', location.href);
+      stripY();
+    });
+    // меню нужно только на телефоне: при повороте в широкий экран закрываем
+    DESK.addEventListener && DESK.addEventListener('change', function () { if (DESK.matches && isOpen) dismiss(false); });
   })();
 
   /* ---------- раскрытие бутона: один раз за сессию, без JS и при reduced motion - сразу итог ----------
@@ -623,7 +705,7 @@ function roseSVG(t, pal, o) {
       else if (c.kind === 'similar') L.push('Хочу похожий букет на "' + c.t + '" (пример за ' + fmt(c.p) + ') в бюджет до ' + fmt(c.budget) + '.');
       else if (c.kind === 'podbor') L.push(c.budget ? 'Хочу букет на сумму до ' + fmt(c.budget) + '. Подберите, пожалуйста, что есть в салоне.' : 'Помогите, пожалуйста, подобрать букет.');
       else if (c.kind === 'stems') L.push('Хочу заказать поштучно: ' + c.t + ', ' + c.q + ' шт. Примерно ' + fmt(c.p) + ' (' + fmt(c.unit) + ' за ' + (c.u === 'ветка' ? 'ветку' : c.u || 'стебель') + '). Подтвердите, пожалуйста, наличие и стоимость с упаковкой.');
-      else if (c.kind === 'wedding') L.push('Хочу обсудить свадебный букет, похожий на пример с сайта (' + c.t.toLowerCase() + ').');
+      else if (c.kind === 'wedding') L.push(c.img ? 'Хочу обсудить свадебный букет, похожий на пример с сайта (' + c.t.toLowerCase() + ').' : 'Хочу обсудить свадебный букет.');
       else if (c.kind === 'plant') L.push('Интересует ' + c.t.toLowerCase() + ', пример за ' + fmt(c.p) + '. Есть ли сейчас в салоне и какая цена сейчас?');
       // r27: ссылка на фото выбранной работы, чтобы флорист видел, что выбрали (адрес берётся от текущего сайта)
       if (c.img) { try { L.push('Фото: ' + new URL(c.img, location.href).href); } catch (e) {} }
@@ -699,8 +781,8 @@ function roseSVG(t, pal, o) {
       var a = e.target.closest('[data-item]');
       if (!a || a.closest('.op') || e.defaultPrevented) return;
       if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      var id = a.getAttribute('data-item');
-      if (resolve(id)) { e.preventDefault(); open(id, 'push'); }
+      var id = a.getAttribute('data-item'), dm = a.getAttribute('data-mode');
+      if (resolve(id)) { e.preventDefault(); if (dm === 'pickup' || dm === 'delivery') { mode = dm; save(); } open(id, 'push'); }
     });
     $$('[data-close]', op).forEach(function (b) { b.addEventListener('click', function () { close(false); }); });
     D.addEventListener('keydown', function (e) {
@@ -724,6 +806,21 @@ function roseSVG(t, pal, o) {
     function save() { try { var o = { mode: mode }; for (var k in F) o[k] = F[k].value; sessionStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
     try { var sv = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (sv) { for (var k2 in F) if (sv[k2]) F[k2].value = sv[k2]; if (sv.mode === 'pickup' || sv.mode === 'delivery') mode = sv.mode; } } catch (e) {}
     W.addEventListener('pagehide', save);
+    // v9, страница доставки: выбор "Доставка" или "Самовывоз" на первом экране. Сохраняется в черновике вкладки, поэтому заказ
+    // с этой страницы и после перехода в каталог открывается уже с этим способом получения
+    var rcvSet = $$('[data-rcv-set]');
+    function rcv(m, store) {
+      rcvSet.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-rcv-set') === m ? 'true' : 'false'); });
+      $$('[data-rcv-note]').forEach(function (n) { n.hidden = n.getAttribute('data-rcv-note') !== m; });
+      $$('[data-rcv-text]').forEach(function (n) { n.hidden = n.getAttribute('data-rcv-text') !== m; });
+      $$('[data-rcv]').forEach(function (a) { a.setAttribute('data-mode', m); });
+      if (store) { mode = m; save(); }
+    }
+    if (rcvSet.length) {
+      rcv(mode, false);
+      rcvSet.forEach(function (b) { b.addEventListener('click', function () { rcv(b.getAttribute('data-rcv-set'), true); }); });
+      $$('[data-rcv-link]').forEach(function (a) { a.addEventListener('click', save); });
+    }
     // подсказка о кнопках связи ниже: видна, пока блок кнопок не на экране
     var jump = $('#op-jump'), sendBox = $('#op-send');
     jump.addEventListener('click', function (e) { e.preventDefault(); sendBox.scrollIntoView({ behavior: RM.matches ? 'auto' : 'smooth', block: 'end' }); });
