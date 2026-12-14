@@ -852,7 +852,8 @@ button.lnk { background: none; border: 0; padding: 0; font: inherit; font-weight
 .big-text .ftag { transform: rotate(-1deg); } /* широкая бирка при крупном шрифте: почти ровно, строки не наезжают */
 .big-text h1 { font-size: clamp(22px, 6.6vw, 34px); max-width: none; overflow-wrap: normal; }
 .big-text .h2 { font-size: clamp(22px, 7vw, 28px); } /* v7: заголовки секций при крупном шрифте - слово целиком на узком экране */
-.big-text h1, .big-text .h2 { hyphens: auto; } /* если шрифт увеличен поверх стилей и слово всё равно шире экрана - перенос по слогам с дефисом, а не обрыв */
+h1, .h2 { -webkit-hyphens: none; hyphens: none; }
+.big-text h1, .big-text .h2 { -webkit-hyphens: manual; hyphens: manual; } /* если шрифт увеличен поверх стилей и слово всё равно шире экрана - перенос по слогам с дефисом, а не обрыв */
 .big-text .ftag__pr b { display: block; }
 /* ссылки и кнопки вне строки текста: зона нажатия 44 px */
 .hdr__mline .lnk, .crumbs a, .ct__route .lnk, .ord__rv > .lnk, .rs__calc > .lnk { display: inline-flex; align-items: center; min-height: 44px; }
