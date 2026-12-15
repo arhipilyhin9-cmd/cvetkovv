@@ -791,8 +791,6 @@ img.eng { height: auto; }
 .js .shelf__item.is-flip { transition: transform 420ms var(--ease-out), opacity 300ms ease; }
 
 /* ---------- раскрытие бутона: финальное состояние без JS и при reduced motion задаёт разметка ---------- */
-.bloom-run .stem-top { transition: transform 1800ms cubic-bezier(.22, .9, .3, 1); }
-.bloom-run .twig-leaf { transition: transform 1500ms cubic-bezier(.22, .9, .3, 1) 300ms; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
