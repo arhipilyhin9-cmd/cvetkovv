@@ -1146,3 +1146,21 @@ h1, .h2 { -webkit-hyphens: none; hyphens: none; }
 .hdr__to:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* хвост заголовка не отрывается ("по Тамбову"), но при крупном шрифте переносится, чтобы не обрезаться */
 .mid-text h1 .nw { white-space: normal; }
+
+/* v9.1: компактная шапка телефона. Создаётся скриптом (без JS её нет), слой fixed и сдвиг transform - страница не прыгает.
+   Ниже меню (60), листа бюджета (70) и панели заказа (80): их фон закрывает шапку. Скрытая - visibility hidden и inert, фокус в неё не попадает */
+.hbar { position: fixed; top: 0; left: 0; right: 0; z-index: 50; background: var(--bg); border-bottom: 1px solid var(--line); box-shadow: 0 6px 18px -14px rgba(37, 42, 41, .5);
+  transform: translateY(calc(-100% - 20px)); visibility: hidden;
+  transition: transform 220ms var(--ease-out), visibility 0s linear 220ms; }
+.hbar.is-on { transform: none; visibility: visible; transition: transform 260ms var(--ease-out), visibility 0s; }
+.hbar.is-instant { transition: none; }
+.hbar__in { display: flex; align-items: center; gap: 12px; min-height: 58px; padding-block: 6px; }
+.hbar .logo__badge { width: 40px; height: 40px; }
+.hbar .logo__badge .logo-mark { width: 29px; height: 29px; }
+.hbar .logo-word { width: 108px; }
+.hbar .hdr__call { width: 44px; height: 44px; }
+.hbar .logo-word, .hbar .burger { color: var(--hdr-diff); mix-blend-mode: difference; }
+html.hbar-on { scroll-padding-top: 76px; } /* фокус с клавиатуры не уходит под показанную шапку */
+@media (min-width: 1024px) { .hbar { display: none; } }
+@media (prefers-reduced-motion: reduce) { .hbar, .hbar.is-on { transition: none; } }
+@media print { .hbar { display: none; } }

@@ -236,9 +236,9 @@ function roseSVG(t, pal, o) {
   }
   var num = function (v) { var n = parseInt(String(v).replace(/\D/g, ''), 10); return isFinite(n) ? n : 0; };
   // блокировка прокрутки под меню и панелями без overflow на body: страница фиксируется на месте и возвращается туда же
-  var lockers = {}, lockY = 0, lockNoRestore = false;
+  var lockers = {}, lockY = 0, lockNoRestore = false, holdT = -1e9; // holdT (v9.1): компактная шапка не реагирует на прокрутку от снятия блокировки
   var lock = function (who, on) {
-    var b = D.body, any = Object.keys(lockers).length > 0;
+    var b = D.body, any = Object.keys(lockers).length > 0; holdT = Date.now();
     if (on) { if (lockers[who]) return; lockers[who] = 1; if (any) return; lockY = W.scrollY; b.style.position = 'fixed'; b.style.top = -lockY + 'px'; b.style.left = '0'; b.style.right = '0'; b.classList.add('is-locked'); return; }
     if (!lockers[who]) return; delete lockers[who];
     if (Object.keys(lockers).length) return;
@@ -265,6 +265,77 @@ function roseSVG(t, pal, o) {
     nav.addEventListener('focusout', function (e) { if (!nav.contains(e.relatedTarget)) move(null); });
   })();
 
+  /* ---------- компактная шапка телефона (v9.1) ----------
+     Только до 1023 px и только со скриптом: без JS шапка обычная, нелипкая.
+     Обычная шапка остаётся на своём месте в потоке. Компактная - отдельный слой position: fixed (логотип, звонок, меню),
+     он выезжает сдвигом transform, поэтому страница не прыгает (CLS 0).
+     Пороги: показ - после первого экрана, если палец провёл страницу вверх суммарно на 72 px подряд. Скрытие - 24 px вниз.
+     Рядом с верхом (8 px) компактная шапка убирается сразу: там видна обычная.
+     Считается только прокрутка самим человеком: был touchmove, колесо или клавиша прокрутки за последние 1,2 с (инерция).
+     Прыжки к якорям, scrollIntoView и возврат позиции после меню - не от человека: якорь и чужой скрипт прячут шапку
+     сразу, чтобы блок не ушёл под неё, а снятие блокировки меню и панелей её не трогает (lock ставит holdT).
+     Позиция зажата в [0, низ страницы]: резиновый отскок у краёв и схлопывание адресной строки не дают ложного хода. */
+  var HB = { hide: function () {}, menuBtn: null };
+  (function () {
+    var hdr = $('.hdr'), logo = $('.hdr .logo'), call = $('.hdr__call'), mb = $('.hdr__menu'); if (!hdr || !logo || !call || !mb) return;
+    var bar = D.createElement('div'); bar.className = 'hbar'; bar.setAttribute('data-hbar', '');
+    var inn = D.createElement('div'); inn.className = 'hbar__in wrap'; bar.appendChild(inn);
+    var lg = logo.cloneNode(true); lg.removeAttribute('data-qa'); lg.classList.add('hbar__logo');
+    var cl = call.cloneNode(true); cl.classList.add('hbar__call');
+    var m = mb.cloneNode(true); m.setAttribute('data-qa', 'hbar-menu'); m.classList.add('hbar__menu');
+    var box = D.createElement('div'); box.className = 'hdr__m'; box.appendChild(cl); box.appendChild(m);
+    inn.appendChild(lg); inn.appendChild(box);
+    hdr.insertAdjacentElement('afterend', bar);
+    HB.menuBtn = m;
+    var shown = false, lastY = 0, acc = 0, userT = -1e9, touching = false;
+    var Y = function () { var max = Math.max(0, D.documentElement.scrollHeight - W.innerHeight); return Math.min(Math.max(W.scrollY, 0), max); };
+    var set = function (on, instant) {
+      if (on === shown) return; shown = on;
+      if (instant) { bar.classList.add('is-instant'); bar.getBoundingClientRect(); }
+      bar.classList.toggle('is-on', on); D.documentElement.classList.toggle('hbar-on', on);
+      if ('inert' in bar) bar.inert = !on;
+      if (instant) requestAnimationFrame(function () { requestAnimationFrame(function () { bar.classList.remove('is-instant'); }); });
+    };
+    if ('inert' in bar) bar.inert = true;
+    HB.hide = function () { acc = 0; lastY = Y(); set(false, true); };
+    var mark = function () { userT = Date.now(); };
+    W.addEventListener('touchstart', function () { touching = true; }, { passive: true });
+    W.addEventListener('touchmove', mark, { passive: true });
+    W.addEventListener('touchend', function () { touching = false; mark(); }, { passive: true });
+    W.addEventListener('touchcancel', function () { touching = false; }, { passive: true });
+    W.addEventListener('wheel', mark, { passive: true });
+    D.addEventListener('keydown', function (e) { if (/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(e.key) && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName)) mark(); });
+    // нажатие по ссылке-якорю на этой странице: шапка уходит до прыжка браузера. Только если есть блок с таким id:
+    // #zakaz-..., #menu и прочие ссылки-переключатели страницу не двигают и шапку не трогают
+    var isJump = function (hash) { var id = hash && hash.length > 1 ? decodeURIComponent(hash.slice(1)) : ''; var t = id && D.getElementById(id); return !!(t && !t.closest('.op, .menu, .hbar')); };
+    D.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href*="#"]'); if (!a || a.closest('.menu')) return;
+      try { var u = new URL(a.href, location.href); if (u.pathname === location.pathname && isJump(u.hash)) HB.hide(); } catch (err) {}
+    }, true);
+    // hashchange от перехода по истории (закрытие панели заказа или меню через history.back) - не прыжок: popstate приходит раньше.
+    // Если страница всё же сдвинется, шапку уберёт правило "прокрутка не от человека" в tick
+    var popT = -1e9; W.addEventListener('popstate', function () { popT = Date.now(); });
+    W.addEventListener('hashchange', function () { if (Date.now() - popT > 150 && isJump(location.hash)) HB.hide(); });
+    var tick = function () {
+      raf = 0;
+      if (DESK.matches) { set(false, true); return; }
+      if (D.body.classList.contains('is-locked') || Date.now() - holdT < 350) { lastY = Y(); acc = 0; return; }
+      var y = Y(), d = y - lastY; lastY = y;
+      if (y < 8) { acc = 0; set(false, true); return; }
+      if (!d) return;
+      var human = touching || Date.now() - userT < 1200;
+      if (!human) { acc = 0; if (Math.abs(d) > 4) set(false, true); return; }
+      if ((d > 0) !== (acc > 0)) acc = 0; // смена направления - отсчёт заново
+      acc += d;
+      if (acc >= 24) { set(false); acc = 0; }
+      else if (acc <= -72 && y > W.innerHeight * 0.85) { set(true); acc = 0; }
+    };
+    var raf = 0;
+    W.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(tick); }, { passive: true });
+    W.addEventListener('pageshow', function () { lastY = Y(); acc = 0; set(false, true); });
+    lastY = Y();
+  })();
+
   /* ---------- меню телефона (v9) ----------
      Раньше любая ссылка с "#" закрывала меню так же, как крестик: страница возвращалась на старое место, фокус шёл на кнопку меню,
      а следом браузер прыгал к якорю. Эти три действия спорили, и результат зависел от телефона ("то перекидывает, то нет").
@@ -276,6 +347,7 @@ function roseSVG(t, pal, o) {
      pushState не вызывает hashchange: адрес якоря ставится через replaceState, без второго прыжка. */
   (function () {
     var btn = $('[data-qa="menu-btn"]'), menu = $('#menu'); if (!btn || !menu) return;
+    var btns = [btn].concat(HB.menuBtn ? [HB.menuBtn] : []), opener = btn; // v9.1: вторая кнопка в компактной шапке
     var close = $('.menu__close', menu), inner = $('.menu__in', menu);
     var isOpen = false, pushed = false, waitPop = false, reopen = false, leaveTo = null;
     // позиция страницы хранится в её записи истории на время открытого меню: Firefox после перехода из меню и "Назад"
@@ -288,12 +360,12 @@ function roseSVG(t, pal, o) {
       if (D.readyState === 'complete') fix(); else W.addEventListener('load', function () { setTimeout(fix, 0); });
     })();
     // со скриптом это кнопки, а не ссылки на #menu и #: без JS меню открывается через :target
-    [btn, close].forEach(function (el) {
+    btns.concat([close]).forEach(function (el) {
       el.removeAttribute('href'); el.setAttribute('role', 'button'); el.tabIndex = 0;
       el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
     });
     if (history.state && history.state.menu) history.replaceState(null, '', location.href); // перезагрузка с открытым меню
-    var show = function (on) { isOpen = on; menu.classList.toggle('is-open', on); btn.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+    var show = function (on) { isOpen = on; menu.classList.toggle('is-open', on); btns.forEach(function (b) { b.setAttribute('aria-expanded', on ? 'true' : 'false'); }); };
     function open() {
       if (isOpen) return;
       if (waitPop) { reopen = true; return; } // предыдущее закрытие ещё убирает свою запись истории
@@ -307,11 +379,11 @@ function roseSVG(t, pal, o) {
     function dismiss(fromPop) {
       if (!isOpen) return;
       show(false); lock('menu', false);
-      btn.focus({ preventScroll: true });
+      (opener.offsetParent !== null ? opener : btn).focus({ preventScroll: true }); // фокус на ту кнопку, которой открыли
       if (!fromPop && pushed) { pushed = false; waitPop = true; history.back(); setTimeout(function () { if (waitPop) { waitPop = false; if (reopen) { reopen = false; open(); } } }, 600); }
       pushed = false;
     }
-    btn.addEventListener('click', function (e) { e.preventDefault(); open(); });
+    btns.forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); opener = b; open(); }); });
     close.addEventListener('click', function (e) { e.preventDefault(); dismiss(false); });
     menu.addEventListener('click', function (e) {
       if (e.target === menu) { dismiss(false); return; }
@@ -332,7 +404,7 @@ function roseSVG(t, pal, o) {
       // путь 3: якорь или эта же страница. Позицию не возвращаем: сразу ставим страницу на цель
       var id = u.hash ? decodeURIComponent(u.hash.slice(1)) : '';
       var target = id ? D.getElementById(id) : ($('main h1') || $('main'));
-      show(false); lockRelease();
+      show(false); lockRelease(); HB.hide(); // компактная шапка уходит, чтобы блок не оказался под ней
       var h = u.hash || '';
       try { history.replaceState(null, '', location.pathname + location.search + h); } catch (err) {} // запись меню становится записью якоря
       pushed = false;
@@ -756,15 +828,17 @@ function roseSVG(t, pal, o) {
     function open(id, how) {
       var c = resolve(id); if (!c) return false;
       show(c);
+      // v9.1: запись истории - до блокировки прокрутки, как у меню. Иначе браузер запоминал для исходной записи позицию 0
+      // (страница под блокировкой) и после закрытия панели ("Назад" из close) возвращал её в самый верх
+      var h = '#zakaz-' + id;
+      if (how === 'push') { history.pushState({ zakaz: id }, '', location.pathname + location.search + h); pushed = true; }
+      else if (how === 'replace') history.replaceState({ zakaz: id }, '', location.pathname + location.search + h);
       if (!opened) {
         lastFocus = D.activeElement;
         op.hidden = false; opened = true; lock('order', true);
         setTimeout(function () { sheet.focus({ preventScroll: true }); }, 20);
       }
       fit(); // высота черновика считается, когда панель уже видна
-      var h = '#zakaz-' + id;
-      if (how === 'push') { history.pushState({ zakaz: id }, '', location.pathname + location.search + h); pushed = true; }
-      else if (how === 'replace') history.replaceState({ zakaz: id }, '', location.pathname + location.search + h);
       return true;
     }
     function close(fromPop) {
