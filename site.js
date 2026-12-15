@@ -321,7 +321,7 @@ function roseSVG(t, pal, o) {
       if (DESK.matches) { set(false, true); return; }
       if (D.body.classList.contains('is-locked') || Date.now() - holdT < 350) { lastY = Y(); acc = 0; return; }
       var y = Y(), d = y - lastY; lastY = y;
-      if (y < 8) { acc = 0; set(false, true); return; }
+      if (y < 1) { acc = 0; set(false, true); return; } // r48: смена шапок только у самого верха, на 1-64 px компактная точно закрывает верхнюю строку обычной
       if (!d) return;
       var human = touching || Date.now() - userT < 1200;
       if (!human) { acc = 0; if (Math.abs(d) > 4) set(false, true); return; }

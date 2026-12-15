@@ -133,7 +133,7 @@ img.eng { height: auto; }
 /* ---------- шапка ---------- */
 .hdr { position: relative; z-index: 5; background: var(--bg); color: var(--ink); border-bottom: 1px solid var(--line); }
 .hdr__top { display: none; }
-.hdr__main { display: flex; align-items: center; gap: 16px; min-height: 64px; }
+.hdr__main, .hbar__in { display: flex; align-items: center; gap: 16px; min-height: 64px; } /* r48: компактная шапка - точная копия верхней строки обычной, смена у верха незаметна */
 .logo { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--on-em); margin-right: auto; min-height: 44px; min-width: 0; }
 .logo__badge { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--c-091e0d); box-shadow: inset 0 0 0 1px var(--copper-a28); }
 .logo__badge .logo-mark { width: 32px; height: 32px; }
@@ -1154,13 +1154,9 @@ h1, .h2 { -webkit-hyphens: none; hyphens: none; }
   transition: transform 220ms var(--ease-out), visibility 0s linear 220ms; }
 .hbar.is-on { transform: none; visibility: visible; transition: transform 260ms var(--ease-out), visibility 0s; }
 .hbar.is-instant { transition: none; }
-.hbar__in { display: flex; align-items: center; gap: 12px; min-height: 58px; padding-block: 6px; }
-.hbar .logo__badge { width: 40px; height: 40px; }
-.hbar .logo__badge .logo-mark { width: 29px; height: 29px; }
-.hbar .logo-word { width: 108px; }
 .hbar .hdr__call { width: 44px; height: 44px; }
 .hbar .logo-word, .hbar .burger { color: var(--hdr-diff); mix-blend-mode: difference; }
-html.hbar-on { scroll-padding-top: 76px; } /* фокус с клавиатуры не уходит под показанную шапку */
+html.hbar-on { scroll-padding-top: 82px; } /* фокус с клавиатуры не уходит под показанную шапку */
 @media (min-width: 1024px) { .hbar { display: none; } }
 @media (prefers-reduced-motion: reduce) { .hbar, .hbar.is-on { transition: none; } }
 @media print { .hbar { display: none; } }
